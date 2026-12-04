@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>Faculty Workspace — Weekly Exam Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/5.0.9/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" id="roleBadge">FAC</div>
+        <div>
+          <h1 id="appTitle">Faculty Subject Matrix</h1>
+          <small id="sessionInfo">Loading faculty session...</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-ghost-sm" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="toolbar">
+          <div class="view-tabs" id="viewTabs" role="tablist"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="openNewExamBtn" type="button">+ New Exam</button>
+            <button class="btn" id="openReportsBtn" type="button">Reports</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="padding:0;overflow:hidden;">
+        <div class="table-wrap hidden-scrollbar-x" id="tableContainer" tabindex="0"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="reports.js"></script>
+  <script src="faculty.js"></script>
+  <script>
+    FacultyApp.init();
+  </script>
+</body>
+</html>
