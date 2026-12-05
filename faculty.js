@@ -77,8 +77,24 @@ const FacultyApp = {
     notice.textContent = msg || "";
   },
 
+  hideFacultyReportMenu() {
+    const triggerBtn = document.getElementById("facultyHeaderReportBtn");
+    const menu = document.getElementById("facultyHeaderReportBtnMenu");
+    const exportRow = document.getElementById("facultyReportExportRow");
+    const csvBtn = document.getElementById("facultyHeaderReportBtnCsv");
+    const pdfBtn = document.getElementById("facultyHeaderReportBtnPdf");
+    if (typeof HodReports !== "undefined") {
+      HodReports.setReportSelectedState(csvBtn, false);
+      HodReports.setReportSelectedState(pdfBtn, false);
+    }
+    if (triggerBtn) triggerBtn.style.display = "";
+    if (menu) menu.style.display = "none";
+    if (exportRow) exportRow.style.display = "none";
+  },
+
   mountHeaderReportTrigger() {
     const slot = document.getElementById("facultyReportTriggerSlot");
+    const exportRow = document.getElementById("facultyReportExportRow");
     if (!slot) return;
 
     if (typeof HodReports === "undefined") {
@@ -97,7 +113,20 @@ const FacultyApp = {
     }
 
     if (!document.getElementById("facultyHeaderReportBtn")) {
-      slot.innerHTML = HodReports.renderReportTrigger("facultyHeaderReportBtn");
+      slot.innerHTML = `<button type="button" class="btn" id="facultyHeaderReportBtn">Reports</button>`;
+    }
+
+    if (exportRow && !document.getElementById("facultyHeaderReportBtnMenu")) {
+      exportRow.innerHTML = `
+        <div id="facultyHeaderReportBtnMenu" class="hod-report-actions" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn" id="facultyHeaderReportBtnCsv" aria-pressed="false">
+            Download CSV (.csv)
+          </button>
+          <button type="button" class="btn" id="facultyHeaderReportBtnPdf" aria-pressed="false">
+            Download PDF
+          </button>
+        </div>
+      `;
     }
 
     const triggerBtn = document.getElementById("facultyHeaderReportBtn");
@@ -121,6 +150,7 @@ const FacultyApp = {
       e.stopPropagation();
       openReportsTab();
       triggerBtn.style.display = "none";
+      if (exportRow) exportRow.style.display = "flex";
       menu.style.display = "inline-flex";
     };
 
@@ -442,9 +472,7 @@ const FacultyApp = {
       actionBtn.style.display = "";
       actionBtn.textContent = "Edit Marks";
       actionBtn.onclick = () => {
-        if (typeof HodReports !== "undefined") {
-          HodReports.resetReportTrigger("facultyHeaderReportBtn");
-        }
+        this.hideFacultyReportMenu();
         this.openInlinePanel("edit", status.editWeek);
       };
       return;
@@ -455,9 +483,7 @@ const FacultyApp = {
     actionBtn.style.display = status.canCreateNew ? "" : "none";
     actionBtn.onclick = () => {
       if (!status.canCreateNew) return;
-      if (typeof HodReports !== "undefined") {
-        HodReports.resetReportTrigger("facultyHeaderReportBtn");
-      }
+      this.hideFacultyReportMenu();
       this.openInlinePanel("create", status.targetWeek);
     };
   },
@@ -530,9 +556,7 @@ const FacultyApp = {
     document.getElementById("openNewExamBtn").onclick = () => {
       const status = this.getSubjectWeekStatus();
       if (!status.canCreateNew) return;
-      if (typeof HodReports !== "undefined") {
-        HodReports.resetReportTrigger("facultyHeaderReportBtn");
-      }
+      this.hideFacultyReportMenu();
       this.openInlinePanel("create", status.targetWeek);
     };
 
@@ -669,9 +693,7 @@ const FacultyApp = {
         if (this.panelOpen) this.saveTempDraft(this.panelMode, this.panelWeek, true);
         this.panelOpen = false;
         this.activeTab = btn.dataset.tab;
-        if (typeof HodReports !== "undefined") {
-          HodReports.resetReportTrigger("facultyHeaderReportBtn");
-        }
+        this.hideFacultyReportMenu();
         this.renderTabs();
         this.renderCurrentView();
       };
@@ -684,9 +706,7 @@ const FacultyApp = {
     this.applyDensityClass();
     this.updateHeaderActionButtons();
     if (this.panelOpen) {
-      if (typeof HodReports !== "undefined") {
-        HodReports.resetReportTrigger("facultyHeaderReportBtn");
-      }
+      this.hideFacultyReportMenu();
       this.renderInlinePanel();
       return;
     }
@@ -694,9 +714,7 @@ const FacultyApp = {
       ReportModule.render();
       return;
     }
-    if (typeof HodReports !== "undefined") {
-      HodReports.resetReportTrigger("facultyHeaderReportBtn");
-    }
+    this.hideFacultyReportMenu();
     if (this.activeTab === "past") {
       this.renderPastWeeksView();
       return;
