@@ -77,105 +77,69 @@ const FacultyApp = {
     notice.textContent = msg || "";
   },
 
-  hideFacultyReportMenu() {
-    const triggerBtn = document.getElementById("facultyHeaderReportBtn");
+ 
+hideFacultyReportMenu() {
     const menu = document.getElementById("facultyHeaderReportBtnMenu");
-    const exportRow = document.getElementById("facultyReportExportRow");
     const csvBtn = document.getElementById("facultyHeaderReportBtnCsv");
     const pdfBtn = document.getElementById("facultyHeaderReportBtnPdf");
     if (typeof HodReports !== "undefined") {
       HodReports.setReportSelectedState(csvBtn, false);
       HodReports.setReportSelectedState(pdfBtn, false);
     }
-    if (triggerBtn) triggerBtn.style.display = "";
     if (menu) menu.style.display = "none";
-    if (exportRow) exportRow.style.display = "none";
   },
 
-  mountHeaderReportTrigger() {
-    const slot = document.getElementById("facultyReportTriggerSlot");
-    const exportRow = document.getElementById("facultyReportExportRow");
-    if (!slot) return;
+  ensureFacultyReportHeadingAnchor() {
+    const container = document.getElementById("tableContainer");
+    if (!container) return null;
 
-    if (typeof HodReports === "undefined") {
-      slot.innerHTML = `<button class="btn" id="openReportsBtn" type="button">Reports</button>`;
-      const fallbackBtn = document.getElementById("openReportsBtn");
-      if (fallbackBtn) {
-        fallbackBtn.onclick = () => {
-          if (this.panelOpen) this.saveTempDraft(this.panelMode, this.panelWeek, true);
-          this.panelOpen = false;
-          this.activeTab = "reports";
-          this.renderTabs();
-          if (typeof ReportModule !== "undefined") ReportModule.render();
-        };
-      }
-      return;
+    let anchor = document.getElementById("facultyReportHeadingAnchor");
+    if (anchor && container.contains(anchor)) return anchor;
+
+    const heading = container.querySelector("h1, h2, h3, h4, .report-heading, strong");
+    const wrap = document.createElement("div");
+    wrap.id = "facultyReportHeadingAnchor";
+    wrap.style.display = "flex";
+    wrap.style.justifyContent = "space-between";
+    wrap.style.alignItems = "center";
+    wrap.style.flexWrap = "wrap";
+    wrap.style.gap = "12px";
+    wrap.style.width = "100%";
+    wrap.style.marginBottom = "10px";
+    wrap.style.paddingRight = "6px";
+
+    if (heading && heading.parentElement) {
+      heading.parentElement.insertBefore(wrap, heading);
+      wrap.appendChild(heading);
+    } else {
+      container.prepend(wrap);
     }
+    return wrap;
+  },
 
-    if (!document.getElementById("facultyHeaderReportBtn")) {
-      slot.innerHTML = `<button type="button" class="btn" id="facultyHeaderReportBtn">Reports</button>`;
-    }
-
-    if (exportRow && !document.getElementById("facultyHeaderReportBtnMenu")) {
-      exportRow.innerHTML = `
-        <div id="facultyHeaderReportBtnMenu" class="hod-report-actions" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn" id="facultyHeaderReportBtnCsv" aria-pressed="false">
-            Download CSV (.csv)
-          </button>
-          <button type="button" class="btn" id="facultyHeaderReportBtnPdf" aria-pressed="false">
-            Download PDF
-          </button>
-        </div>
-      `;
-    }
-
-    const triggerBtn = document.getElementById("facultyHeaderReportBtn");
-    const menu = document.getElementById("facultyHeaderReportBtnMenu");
-    const csvBtn = document.getElementById("facultyHeaderReportBtnCsv");
-    const pdfBtn = document.getElementById("facultyHeaderReportBtnPdf");
-    if (!triggerBtn || !menu) return;
-
-    const openReportsTab = () => {
-      if (this.panelOpen) this.saveTempDraft(this.panelMode, this.panelWeek, true);
-      this.panelOpen = false;
-      const switchingTab = this.activeTab !== "reports";
-      this.activeTab = "reports";
-      this.renderTabs();
-      if (switchingTab && typeof ReportModule !== "undefined") {
-        ReportModule.render();
-      }
-    };
-
-    triggerBtn.onclick = (e) => {
-      e.stopPropagation();
-      openReportsTab();
-      triggerBtn.style.display = "none";
-      if (exportRow) exportRow.style.display = "flex";
-      menu.style.display = "inline-flex";
-    };
-
+  bindReportExportButtons(csvBtn, pdfBtn) {
     if (csvBtn) {
       csvBtn.onclick = (e) => {
         e.stopPropagation();
-        openReportsTab();
         if (typeof ReportModule !== "undefined") {
           const wRange = ReportModule.reportType === "student_wise"
             ? ReportModule.getAllWeeksSorted()
             : ReportModule.getWeeksForDateRange(ReportModule.reportFromDate, ReportModule.reportToDate);
           ReportModule.downloadCsv(wRange);
         }
-        setTimeout(() => {
-          if (document.body.contains(csvBtn)) {
-            HodReports.setReportSelectedState(csvBtn, true);
-          }
-        }, 1500);
+        if (typeof HodReports !== "undefined") {
+          setTimeout(() => {
+            if (document.body.contains(csvBtn)) {
+              HodReports.setReportSelectedState(csvBtn, true);
+            }
+          }, 1500);
+        }
       };
     }
 
     if (pdfBtn) {
       pdfBtn.onclick = (e) => {
         e.stopPropagation();
-        openReportsTab();
         if (typeof ReportModule !== "undefined") {
           const wRange = ReportModule.reportType === "student_wise"
             ? ReportModule.getAllWeeksSorted()
@@ -184,13 +148,78 @@ const FacultyApp = {
             ReportModule.downloadPdf(wRange);
           }
         }
-        setTimeout(() => {
-          if (document.body.contains(pdfBtn)) {
-            HodReports.setReportSelectedState(pdfBtn, true);
-          }
-        }, 1500);
+        if (typeof HodReports !== "undefined") {
+          setTimeout(() => {
+            if (document.body.contains(pdfBtn)) {
+              HodReports.setReportSelectedState(pdfBtn, true);
+            }
+          }, 1500);
+        }
       };
     }
+  },
+
+  mountHeaderReportTrigger() {
+    const slot = document.getElementById("facultyReportTriggerSlot");
+    if (!slot) return;
+
+    // On the reports view: place CSV & PDF on the right of the report heading with right margin space
+    if (this.activeTab === "reports" && !this.panelOpen) {
+      slot.innerHTML = "";
+      const anchor = this.ensureFacultyReportHeadingAnchor();
+      if (!anchor) return;
+
+      let controlsBox = document.getElementById("facultyReportInlineControls");
+      if (!controlsBox || !anchor.contains(controlsBox)) {
+        controlsBox = document.createElement("div");
+        controlsBox.id = "facultyReportInlineControls";
+        controlsBox.style.display = "inline-flex";
+        controlsBox.style.alignItems = "center";
+        controlsBox.style.gap = "8px";
+        controlsBox.style.flexWrap = "wrap";
+        controlsBox.style.marginLeft = "auto";
+        controlsBox.style.marginRight = "4px";
+        anchor.appendChild(controlsBox);
+      }
+
+      if (!document.getElementById("facultyHeaderReportBtnMenu") || !controlsBox.contains(document.getElementById("facultyHeaderReportBtnMenu"))) {
+        controlsBox.innerHTML = `
+          <div id="facultyHeaderReportBtnMenu" class="hod-report-actions" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="facultyHeaderReportBtnCsv" aria-pressed="false">
+              Download CSV (.csv)
+            </button>
+            <button type="button" class="btn" id="facultyHeaderReportBtnPdf" aria-pressed="false">
+              Download PDF
+            </button>
+          </div>
+        `;
+      } else {
+        const menu = document.getElementById("facultyHeaderReportBtnMenu");
+        menu.style.display = "inline-flex";
+      }
+
+      const csvBtn = document.getElementById("facultyHeaderReportBtnCsv");
+      const pdfBtn = document.getElementById("facultyHeaderReportBtnPdf");
+      this.bindReportExportButtons(csvBtn, pdfBtn);
+      return;
+    }
+
+    // Outside the reports view: keep Reports button pinned to the right of the top toolbar
+    slot.innerHTML = `<button type="button" class="btn" id="facultyHeaderReportBtn">Reports</button>`;
+    const triggerBtn = document.getElementById("facultyHeaderReportBtn");
+    if (!triggerBtn) return;
+
+    triggerBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (this.panelOpen) this.saveTempDraft(this.panelMode, this.panelWeek, true);
+      this.panelOpen = false;
+      this.activeTab = "reports";
+      this.renderTabs();
+      if (typeof ReportModule !== "undefined") {
+        ReportModule.render();
+      }
+      this.mountHeaderReportTrigger();
+    };
   },
 
   normalizeSubjectToken(str) {
@@ -712,6 +741,7 @@ const FacultyApp = {
     }
     if (this.activeTab === "reports" && typeof ReportModule !== "undefined") {
       ReportModule.render();
+      this.mountHeaderReportTrigger();
       return;
     }
     this.hideFacultyReportMenu();
